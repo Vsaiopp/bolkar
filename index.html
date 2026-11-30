@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BolKar — Voice-First AI Khata &amp; Billing Assistant</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      background: linear-gradient(180deg, #fffaf4 0%, #f8fafc 45%, #f1f5f9 100%);
+      color: #0f172a;
+    }
+    @keyframes pulse-ring {
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55); }
+      70% { transform: scale(1); box-shadow: 0 0 0 12px rgba(239, 68, 68, 0); }
+      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+    .mic-listening {
+      animation: pulse-ring 1.4s infinite;
+    }
+    .row-flash {
+      animation: highlightRow 1.6s ease-out;
+    }
+    @keyframes highlightRow {
+      0% { background-color: #ffedd5; }
+      100% { background-color: transparent; }
+    }
+  </style>
+</head>
+<body class="min-h-screen font-sans antialiased selection:bg-orange-200 selection:text-orange-950">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 sm:py-5 space-y-4">
+    <!-- Top Bar -->
+    <header class="flex flex-wrap items-center justify-between gap-3 bg-white/90 backdrop-blur border border-orange-200/80 rounded-2xl px-4 sm:px-5 py-3 shadow-sm">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-orange-500 to-amber-600 flex items-center justify-center text-white shadow-md shadow-orange-500/20">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900">BolKar</h1>
+            <span class="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-orange-100 text-orange-700 border border-orange-200">
+              AI Kirana Khata
+            </span>
+          </div>
+          <p class="text-xs text-slate-500">Bolo aur Khata Likho &bull; Hinglish &amp; Telugu-English Voice Billing</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <span id="ai-mode-badge" class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
+          <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+          Checking engine...
+        </span>
+
+        <button
+          id="tts-toggle"
+          type="button"
+          class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition"
+          title="Read Hinglish confirmations aloud"
+        >
+          <svg class="w-3.5 h-3.5 text-orange-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19.114 5.636a9 9 0 010 12.728M16.463 8.288a5.25 5.25 0 010 7.424M6.75 8.25l4.72-4.72a.75.75 0 011.28.53v15.88a.75.75 0 01-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.01 9.01 0 012.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75z" />
+          </svg>
+          <span id="tts-label">Voice Reply: ON</span>
+        </button>
+
+        <button
+          id="reset-demo-btn"
+          type="button"
+          class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full border border-slate-200 bg-white text-slate-600 hover:text-orange-700 hover:border-orange-300 transition"
+        >
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+          </svg>
+          Reset Demo
+        </button>
+      </div>
+    </header>
+
+    <!-- Voice & Wispr Flow Command Studio -->
+    <section class="bg-white border border-orange-200/90 rounded-2xl p-4 sm:p-5 shadow-sm space-y-3.5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="inline-flex items-center gap-1.5 text-xs font-bold text-orange-700 bg-orange-50 border border-orange-200 px-2.5 py-1 rounded-lg">
+            <span class="w-2 h-2 rounded-full bg-orange-500 animate-pulse"></span>
+            Wispr Flow Dictation Box
+          </span>
+          <span class="text-xs text-slate-500 hidden sm:inline">
+            Click box &rarr; Hold <kbd class="px-1.5 py-0.5 text-[11px] bg-slate-100 border border-slate-300 rounded font-mono">Fn</kbd> / <kbd class="px-1.5 py-0.5 text-[11px] bg-slate-100 border border-slate-300 rounded font-mono">Ctrl+Win</kbd> to dictate, or use Browser Mic
+          </span>
+        </div>
+        <span id="speech-status" class="text-xs font-medium text-slate-500">Ready for voice or text</span>
+      </div>
+
+      <form id="voice-form" class="flex flex-col md:flex-row gap-3 items-stretch">
+        <div class="relative flex-1">
+          <textarea
+            id="voice-input"
+            rows="3"
+            autofocus
+            placeholder="Bolkar likho... e.g. 'Ramesh bhai ke khate mein 2 kilo chini aur 1 litre tel likh do, 240 rupaye'"
+            class="w-full rounded-xl border-2 border-orange-200 focus:border-orange-500 focus:ring-4 focus:ring-orange-500/10 bg-orange-50/30 px-4 py-3 pr-20 text-sm sm:text-base font-medium text-slate-900 placeholder:text-slate-400 outline-none resize-none transition"
+          ></textarea>
+          <button
+            id="clear-input-btn"
+            type="button"
+            class="hidden absolute right-3 top-3 text-xs font-semibold text-slate-400 hover:text-slate-700 bg-white/90 px-2 py-1 rounded-md border border-slate-200"
+          >
+            Clear
+          </button>
+        </div>
+
+        <div class="flex gap-2.5 shrink-0">
+          <button
+            id="mic-btn"
+            type="button"
+            title="Browser Web Speech API Microphone (en-IN)"
+            class="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl border-2 border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-sm transition min-w-[122px]"
+          >
+            <svg id="mic-icon" class="w-5 h-5 text-orange-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z" />
+            </svg>
+            <span id="mic-label">Speak Mic</span>
+          </button>
+
+          <button
+            id="submit-btn"
+            type="submit"
+            class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-700 hover:to-amber-700 text-white font-bold text-sm shadow-md shadow-orange-600/20 active:scale-[0.99] transition min-w-[146px]"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5" />
+            </svg>
+            <span id="submit-label">Update Khata</span>
+          </button>
+        </div>
+      </form>
+
+      <!-- 1-Click Demo Command Pills -->
+      <div class="space-y-1.5">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+          1-Click Demo Voice Commands (Hinglish &amp; Telugu-English)
+        </div>
+        <div id="demo-pills" class="flex flex-wrap gap-2"></div>
+      </div>
+
+      <!-- AI Result Banner -->
+      <div id="result-banner" class="hidden rounded-xl border p-3.5 transition-all">
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <div class="space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="res-action-badge" class="text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full"></span>
+              <span id="res-customer" class="text-sm font-bold text-slate-900"></span>
+              <span id="res-amount" class="text-sm font-mono font-bold text-slate-900"></span>
+              <span id="res-items" class="text-xs text-slate-600 bg-white/80 px-2 py-0.5 rounded-md border border-slate-200 hidden"></span>
+            </div>
+            <p id="res-reply" class="text-sm font-semibold text-slate-800"></p>
+          </div>
+          <span id="res-source" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-white border border-slate-200 text-slate-600 shrink-0"></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Dashboard Grid: Summary + Ledger + Activity -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+      <!-- Left / Main Column (8 cols): Summary Cards + Live Khata Ledger -->
+      <div class="lg:col-span-8 space-y-4">
+        <!-- Daily Cash / UPI Summary Card -->
+        <section class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-sm">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-500">Today Cash</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">CASH</span>
+            </div>
+            <div id="stat-cash" class="mt-1.5 text-xl sm:text-2xl font-extrabold font-mono text-emerald-700">₹0</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">Counter cash received</div>
+          </div>
+
+          <div class="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-sm">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-500">Today UPI</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200">UPI / QR</span>
+            </div>
+            <div id="stat-upi" class="mt-1.5 text-xl sm:text-2xl font-extrabold font-mono text-indigo-700">₹0</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">GPay / PhonePe / Paytm</div>
+          </div>
+
+          <div class="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-sm">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-500">Total Collected</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">TODAY</span>
+            </div>
+            <div id="stat-collected" class="mt-1.5 text-xl sm:text-2xl font-extrabold font-mono text-slate-900">₹0</div>
+            <div class="mt-1.5 w-full h-1.5 rounded-full bg-slate-100 overflow-hidden flex">
+              <div id="bar-cash" class="bg-emerald-500 h-full transition-all duration-500" style="width: 50%"></div>
+              <div id="bar-upi" class="bg-indigo-500 h-full transition-all duration-500" style="width: 50%"></div>
+            </div>
+          </div>
+
+          <div class="bg-gradient-to-br from-orange-50 to-amber-50 border border-orange-200 rounded-2xl p-3.5 shadow-sm">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-orange-900">Total Udhaar</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-orange-100 text-orange-800 border border-orange-200">PENDING</span>
+            </div>
+            <div id="stat-udhaar" class="mt-1.5 text-xl sm:text-2xl font-extrabold font-mono text-orange-700">₹0</div>
+            <div id="stat-customers" class="text-[11px] text-orange-700/80 mt-0.5">0 khata accounts</div>
+          </div>
+        </section>
+
+        <!-- Live Customer Khata Ledger Table -->
+        <section class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+          <div class="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 py-3.5 border-b border-slate-100 bg-slate-50/60">
+            <div>
+              <h2 class="text-sm sm:text-base font-bold text-slate-900">Live Customer Khata Ledger</h2>
+              <p class="text-xs text-slate-500">Persisted in SQLite (<code class="font-mono text-[11px]">khata.db</code>) &bull; Instant voice updates</p>
+            </div>
+            <div class="relative">
+              <input
+                id="search-customer"
+                type="text"
+                placeholder="Search customer..."
+                class="text-xs px-3 py-1.5 rounded-lg border border-slate-200 bg-white focus:border-orange-400 outline-none w-44"
+              />
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-slate-100 text-[11px] font-bold uppercase tracking-wider text-slate-400 bg-slate-50/40">
+                  <th class="py-2.5 px-4">Customer</th>
+                  <th class="py-2.5 px-4">Recent Items</th>
+                  <th class="py-2.5 px-4 text-right">Pending Balance</th>
+                  <th class="py-2.5 px-4 text-right">Quick Action</th>
+                </tr>
+              </thead>
+              <tbody id="ledger-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <!-- Right Column (4 cols): Live Voice Transaction Log -->
+      <aside class="lg:col-span-4 bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+        <div class="px-4 py-3.5 border-b border-slate-100 bg-slate-50/60 flex items-center justify-between">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold text-slate-900">Recent Voice Activity</h2>
+            <p class="text-xs text-slate-500">Audit trail of parsed transcripts</p>
+          </div>
+          <span id="txn-count" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">0</span>
+        </div>
+        <div id="activity-list" class="divide-y divide-slate-100 max-h-[430px] overflow-y-auto"></div>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    const DEMO_COMMANDS = [
+      {
+        label: "Hinglish Credit",
+        tag: "+ Udhaar",
+        text: "Ramesh bhai ke khate mein 2 kilo chini aur 1 litre tel likh do, 240 rupaye"
+      },
+      {
+        label: "Cash Settle",
+        tag: "Cash",
+        text: "Received 500 cash from Suresh, clear his balance"
+      },
+      {
+        label: "Telugu-English UPI",
+        tag: "UPI",
+        text: "Venkatesh garu 300 PhonePe UPI chesaru, account lo update cheyi"
+      },
+      {
+        label: "Balance Check",
+        tag: "Check",
+        text: "Lakshmi Devi ka balance kitna baki hai batao"
+      },
+      {
+        label: "New Customer",
+        tag: "+ New",
+        text: "Anita ji ke khate mein 5 kg atta aur 1 kg dal add karo 360 rs"
+      }
+    ];
+
+    const voiceInput = document.getElementById("voice-input");
+    const clearInputBtn = document.getElementById("clear-input-btn");
+    const voiceForm = document.getElementById("voice-form");
+    const submitBtn = document.getElementById("submit-btn");
+    const submitLabel = document.getElementById("submit-label");
+    const micBtn = document.getElementById("mic-btn");
+    const micLabel = document.getElementById("mic-label");
+    const speechStatus = document.getElementById("speech-status");
+    const demoPillsContainer = document.getElementById("demo-pills");
+    const resultBanner = document.getElementById("result-banner");
+    const aiModeBadge = document.getElementById("ai-mode-badge");
+    const ttsToggleBtn = document.getElementById("tts-toggle");
+    const ttsLabel = document.getElementById("tts-label");
+    const resetDemoBtn = document.getElementById("reset-demo-btn");
+    const searchInput = document.getElementById("search-customer");
+
+    let latestCustomers = [];
+    let highlightedCustomer = null;
+    let ttsEnabled = true;
+
+    function formatINR(amount) {
+      const num = Number(amount || 0);
+      if (Number.isInteger(num)) {
+        return "₹" + num.toLocaleString("en-IN");
+      }
+      return "₹" + num.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function speakReply(text) {
+      if (!ttsEnabled || !("speechSynthesis" in window) || !text) return;
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = "en-IN";
+        utter.rate = 1.02;
+        window.speechSynthesis.speak(utter);
+      } catch (_) {
+        // Ignore TTS errors cleanly
+      }
+    }
+
+    function renderDemoPills() {
+      demoPillsContainer.innerHTML = DEMO_COMMANDS.map((cmd, idx) => `
+        <button
+          type="button"
+          data-demo-idx="${idx}"
+          class="group inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full bg-orange-50/80 hover:bg-orange-100 text-slate-700 border border-orange-200/80 hover:border-orange-300 transition text-left"
+        >
+          <span class="font-bold text-orange-700">${escapeHtml(cmd.tag)}</span>
+          <span class="truncate max-w-[260px] sm:max-w-[320px]">"${escapeHtml(cmd.text)}"</span>
+        </button>
+      `).join("");
+
+      demoPillsContainer.querySelectorAll("button[data-demo-idx]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const cmd = DEMO_COMMANDS[Number(btn.dataset.demoIdx)];
+          voiceInput.value = cmd.text;
+          toggleClearBtn();
+          submitVoiceCommand(cmd.text);
+        });
+      });
+    }
+
+    function toggleClearBtn() {
+      clearInputBtn.classList.toggle("hidden", voiceInput.value.trim().length === 0);
+    }
+
+    function updateEngineBadge(summary) {
+      if (!summary) return;
+      if (summary.gemini_configured) {
+        aiModeBadge.innerHTML = `
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          <span>Gemini AI (${escapeHtml(summary.model)})</span>
+        `;
+        aiModeBadge.className = "inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200";
+      } else {
+        aiModeBadge.innerHTML = `
+          <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+          <span>Smart Fallback Parser (No API Key)</span>
+        `;
+        aiModeBadge.className = "inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200";
+      }
+    }
+
+    function renderSummary(summary) {
+      document.getElementById("stat-cash").textContent = formatINR(summary.today_cash);
+      document.getElementById("stat-upi").textContent = formatINR(summary.today_upi);
+      document.getElementById("stat-collected").textContent = formatINR(summary.today_collected);
+      document.getElementById("stat-udhaar").textContent = formatINR(summary.total_udhaar);
+      document.getElementById("stat-customers").textContent = `${summary.customer_count} khata accounts`;
+
+      const total = summary.today_cash + summary.today_upi;
+      const cashPct = total > 0 ? Math.round((summary.today_cash / total) * 100) : 50;
+      const upiPct = total > 0 ? 100 - cashPct : 50;
+      document.getElementById("bar-cash").style.width = `${cashPct}%`;
+      document.getElementById("bar-upi").style.width = `${upiPct}%`;
+
+      updateEngineBadge(summary);
+    }
+
+    function renderCustomers(customers) {
+      latestCustomers = customers || [];
+      const query = searchInput.value.trim().toLowerCase();
+      const filtered = query
+        ? latestCustomers.filter((c) =>
+            c.name.toLowerCase().includes(query) ||
+            (c.recent_items || "").toLowerCase().includes(query)
+          )
+        : latestCustomers;
+
+      const tbody = document.getElementById("ledger-tbody");
+      if (filtered.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="4" class="py-8 text-center text-sm text-slate-400">
+              No matching customers found. Speak a command above to create a new khata!
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((cust) => {
+        const balance = Number(cust.balance || 0);
+        const isSettled = balance <= 0;
+        const flashClass = highlightedCustomer && cust.name === highlightedCustomer ? "row-flash" : "";
+        const timePart = (cust.updated_at || "").split(" ")[1]?.slice(0, 5) || "";
+
+        return `
+          <tr class="hover:bg-orange-50/40 transition ${flashClass}">
+            <td class="py-3 px-4 align-middle">
+              <div class="font-bold text-slate-900">${escapeHtml(cust.name)}</div>
+              <div class="text-[11px] text-slate-400">${escapeHtml(cust.phone || "Walk-in Khata")} ${timePart ? "&bull; " + timePart : ""}</div>
+            </td>
+            <td class="py-3 px-4 align-middle">
+              <div class="text-xs text-slate-600 max-w-[240px] truncate" title="${escapeHtml(cust.recent_items)}">
+                ${escapeHtml(cust.recent_items || "—")}
+              </div>
+            </td>
+            <td class="py-3 px-4 text-right align-middle">
+              ${isSettled
+                ? `<span class="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">Settled ✓</span>`
+                : `<span class="font-mono font-extrabold text-sm sm:text-base text-orange-700">${formatINR(balance)}</span>`
+              }
+            </td>
+            <td class="py-3 px-4 text-right align-middle">
+              <div class="inline-flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onclick="quickCheck('${escapeHtml(cust.name)}')"
+                  class="text-[11px] font-semibold px-2 py-1 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 transition"
+                >
+                  Check
+                </button>
+                ${!isSettled ? `
+                  <button
+                    type="button"
+                    onclick="quickSettle('${escapeHtml(cust.name)}', ${balance})"
+                    class="text-[11px] font-semibold px-2 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 hover:bg-emerald-100 transition"
+                  >
+                    Settle
+                  </button>
+                ` : ""}
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function renderActivity(transactions) {
+      const list = document.getElementById("activity-list");
+      const countEl = document.getElementById("txn-count");
+      const items = transactions || [];
+      countEl.textContent = String(items.length);
+
+      if (items.length === 0) {
+        list.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">No voice transactions yet.</div>`;
+        return;
+      }
+
+      list.innerHTML = items.map((txn) => {
+        let badgeStyle = "bg-orange-50 text-orange-700 border-orange-200";
+        let badgeText = "UDHAAR +";
+        if (txn.action === "SETTLE_PAYMENT") {
+          badgeStyle = txn.payment_mode === "UPI"
+            ? "bg-indigo-50 text-indigo-700 border-indigo-200"
+            : "bg-emerald-50 text-emerald-700 border-emerald-200";
+          badgeText = `${txn.payment_mode} ✓`;
+        } else if (txn.action === "CHECK_BALANCE") {
+          badgeStyle = "bg-slate-100 text-slate-600 border-slate-200";
+          badgeText = "CHECK";
+        }
+        const timeStr = (txn.created_at || "").split(" ")[1]?.slice(0, 5) || "";
+
+        return `
+          <div class="p-3.5 hover:bg-slate-50/70 transition space-y-1">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full border ${badgeStyle}">${badgeText}</span>
+                <span class="text-xs font-bold text-slate-900 truncate">${escapeHtml(txn.customer_name)}</span>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="text-xs font-mono font-bold text-slate-900">${formatINR(txn.amount)}</span>
+                <span class="text-[10px] text-slate-400 font-mono">${timeStr}</span>
+              </div>
+            </div>
+            <p class="text-[11px] text-slate-500 italic line-clamp-2">"${escapeHtml(txn.raw_transcript)}"</p>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function showResultBanner(data) {
+      const parsed = data.parsed;
+      const badge = document.getElementById("res-action-badge");
+      const cust = document.getElementById("res-customer");
+      const amt = document.getElementById("res-amount");
+      const items = document.getElementById("res-items");
+      const reply = document.getElementById("res-reply");
+      const source = document.getElementById("res-source");
+
+      if (parsed.action === "ADD_CREDIT") {
+        resultBanner.className = "rounded-xl border border-orange-200 bg-orange-50/70 p-3.5";
+        badge.className = "text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-orange-600 text-white";
+        badge.textContent = "Credit Added";
+      } else if (parsed.action === "SETTLE_PAYMENT") {
+        resultBanner.className = "rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5";
+        badge.className = "text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-600 text-white";
+        badge.textContent = `Paid (${parsed.payment_mode})`;
+      } else {
+        resultBanner.className = "rounded-xl border border-slate-200 bg-slate-50 p-3.5";
+        badge.className = "text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-slate-700 text-white";
+        badge.textContent = "Balance Check";
+      }
+
+      cust.textContent = parsed.customer_name;
+      amt.textContent = parsed.amount > 0 ? formatINR(parsed.amount) : "";
+      if (parsed.items) {
+        items.textContent = parsed.items;
+        items.classList.remove("hidden");
+      } else {
+        items.classList.add("hidden");
+      }
+      reply.textContent = parsed.reply;
+      source.textContent = data.parser_source === "gemini" ? "Parsed by Gemini AI" : "Parsed by Smart Fallback";
+      resultBanner.classList.remove("hidden");
+    }
+
+    async function fetchLedger() {
+      try {
+        const res = await fetch("/api/ledger");
+        const data = await res.json();
+        renderSummary(data.summary);
+        renderCustomers(data.customers);
+        renderActivity(data.transactions);
+      } catch (err) {
+        speechStatus.textContent = "Could not connect to backend";
+      }
+    }
+
+    async function submitVoiceCommand(rawText) {
+      const text = (rawText ?? voiceInput.value).trim();
+      if (!text) return;
+
+      submitBtn.disabled = true;
+      submitLabel.textContent = "Parsing...";
+      speechStatus.textContent = "Processing voice command...";
+
+      try {
+        const res = await fetch("/api/parse-voice", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.detail || "Failed to parse command");
+        }
+
+        highlightedCustomer = data.parsed?.customer_name || null;
+        showResultBanner(data);
+        renderSummary(data.ledger.summary);
+        renderCustomers(data.ledger.customers);
+        renderActivity(data.ledger.transactions);
+        speechStatus.textContent = "Khata updated!";
+        speakReply(data.parsed?.reply);
+      } catch (err) {
+        speechStatus.textContent = `Error: ${err.message}`;
+      } finally {
+        submitBtn.disabled = false;
+        submitLabel.textContent = "Update Khata";
+        voiceInput.focus();
+      }
+    }
+
+    window.quickCheck = function (name) {
+      const cmd = `${name} ka balance kitna baki hai batao`;
+      voiceInput.value = cmd;
+      toggleClearBtn();
+      submitVoiceCommand(cmd);
+    };
+
+    window.quickSettle = function (name, amount) {
+      const cmd = `Received ${amount} cash from ${name}, clear balance`;
+      voiceInput.value = cmd;
+      toggleClearBtn();
+      submitVoiceCommand(cmd);
+    };
+
+    // Browser Web Speech API Fallback
+    function setupWebSpeech() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        micBtn.title = "Browser Speech API not supported here — use Wispr Flow dictation or type directly";
+        micBtn.addEventListener("click", () => {
+          speechStatus.textContent = "Web Speech unsupported in this browser — use Wispr Flow or type!";
+          voiceInput.focus();
+        });
+        return;
+      }
+
+      const recognition = new SpeechRecognition();
+      recognition.lang = "en-IN";
+      recognition.interimResults = true;
+      recognition.continuous = false;
+
+      let listening = false;
+
+      recognition.onstart = () => {
+        listening = true;
+        micBtn.classList.add("mic-listening", "border-red-400", "bg-red-50", "text-red-700");
+        micLabel.textContent = "Listening...";
+        speechStatus.textContent = "Listening (en-IN)... speak your Hinglish command";
+      };
+
+      recognition.onresult = (event) => {
+        let transcript = "";
+        let isFinal = false;
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          transcript += event.results[i][0].transcript;
+          if (event.results[i].isFinal) isFinal = true;
+        }
+        voiceInput.value = transcript.trim();
+        toggleClearBtn();
+        if (isFinal && voiceInput.value) {
+          submitVoiceCommand(voiceInput.value);
+        }
+      };
+
+      recognition.onerror = (event) => {
+        speechStatus.textContent = `Mic note: ${event.error}. Use Wispr Flow or type directly.`;
+      };
+
+      recognition.onend = () => {
+        listening = false;
+        micBtn.classList.remove("mic-listening", "border-red-400", "bg-red-50", "text-red-700");
+        micLabel.textContent = "Speak Mic";
+      };
+
+      micBtn.addEventListener("click", () => {
+        if (listening) {
+          recognition.stop();
+        } else {
+          try {
+            recognition.start();
+          } catch (_) {
+            recognition.stop();
+          }
+        }
+      });
+    }
+
+    voiceForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      submitVoiceCommand();
+    });
+
+    voiceInput.addEventListener("input", toggleClearBtn);
+    voiceInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        submitVoiceCommand();
+      }
+    });
+
+    clearInputBtn.addEventListener("click", () => {
+      voiceInput.value = "";
+      toggleClearBtn();
+      voiceInput.focus();
+    });
+
+    searchInput.addEventListener("input", () => renderCustomers(latestCustomers));
+
+    ttsToggleBtn.addEventListener("click", () => {
+      ttsEnabled = !ttsEnabled;
+      ttsLabel.textContent = ttsEnabled ? "Voice Reply: ON" : "Voice Reply: OFF";
+      if (!ttsEnabled && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+    });
+
+    resetDemoBtn.addEventListener("click", async () => {
+      const res = await fetch("/api/reset-demo", { method: "POST" });
+      const data = await res.json();
+      highlightedCustomer = null;
+      voiceInput.value = "";
+      toggleClearBtn();
+      resultBanner.classList.add("hidden");
+      renderSummary(data.ledger.summary);
+      renderCustomers(data.ledger.customers);
+      renderActivity(data.ledger.transactions);
+      speechStatus.textContent = "Demo ledger reset to initial 4 customers";
+    });
+
+    renderDemoPills();
+    setupWebSpeech();
+    fetchLedger();
+  </script>
+</body>
+</html>

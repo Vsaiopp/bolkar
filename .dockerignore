@@ -1,0 +1,16 @@
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.git/
+.gitignore
+.env
+khata.db
+khata.db-*
+submission.html
+submission.pdf
+test_main.py
+*.log
